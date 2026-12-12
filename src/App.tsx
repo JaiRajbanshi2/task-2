@@ -43,7 +43,9 @@ export default function App() {
   const [time, setTime] = useState('');
   const [error, setError] = useState('');
 
-  const [lastDeleted, setLastDeleted] = useState<Medicine | null>(null);
+  // Every deleted medicine, most recent last, so Undo can be pressed several times.
+  const [deleted, setDeleted] = useState<Medicine[]>([]);
+  const lastDeleted = deleted.at(-1) ?? null;
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [newDose, setNewDose] = useState('');
@@ -103,17 +105,18 @@ export default function App() {
 
   function handleDelete(medicine: Medicine) {
     setMedicines((prev) => prev.filter((m) => m.id !== medicine.id));
-    setLastDeleted(medicine);
+    setDeleted((prev) => [...prev, medicine]);
     if (editingId === medicine.id) setEditingId(null);
   }
 
+  /** Brings back the most recently deleted medicine; press again for the one before. */
   function handleUndo() {
     if (!lastDeleted) return;
     const restored = lastDeleted;
     setMedicines((prev) =>
       prev.some((m) => m.id === restored.id) ? prev : [...prev, restored],
     );
-    setLastDeleted(null);
+    setDeleted((prev) => prev.slice(0, -1));
   }
 
   function startEdit(medicine: Medicine) {

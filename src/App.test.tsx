@@ -54,6 +54,24 @@ test('Undo can be pressed several times, newest delete first', async () => {
   expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
 });
 
+test('keyboard: Edit moves focus to the editor, Enter saves, Escape cancels', async () => {
+  const u = userEvent.setup();
+  render(<App />);
+
+  await u.click(screen.getByRole('button', { name: 'Edit Eye drops' }));
+  expect(screen.getByLabelText('New dose')).toHaveFocus();
+  await u.clear(screen.getByLabelText('New dose'));
+  await u.keyboard('3 drops{Enter}');
+  expect(items()[1]).toContain('Eye drops, 3 drops, 09:30');
+  expect(screen.queryByLabelText('New dose')).not.toBeInTheDocument();
+
+  await u.click(screen.getByRole('button', { name: 'Edit Eye drops' }));
+  await u.clear(screen.getByLabelText('New dose'));
+  await u.keyboard('99 drops{Escape}');
+  expect(screen.queryByLabelText('New dose')).not.toBeInTheDocument();
+  expect(items()[1]).toContain('Eye drops, 3 drops, 09:30');
+});
+
 test('editing to a free time still works', async () => {
   const u = userEvent.setup();
   render(<App />);

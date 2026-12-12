@@ -126,6 +126,11 @@ export default function App() {
     setEditError('');
   }
 
+  function cancelEdit() {
+    setEditingId(null);
+    setEditError('');
+  }
+
   function handleSave(id: number) {
     const editing = medicines.find((m) => m.id === id);
     if (!editing) return;
@@ -232,7 +237,10 @@ export default function App() {
       </div>
 
       {lastDeleted && (
-        <div className="mt-4 flex items-center gap-3 rounded-lg bg-slate-100 p-3">
+        <div
+          role="status"
+          className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-slate-300 bg-white p-3"
+        >
           <p>{`Deleted ${lastDeleted.name}`}</p>
           <button type="button" onClick={handleUndo} className={secondary}>
             Undo
@@ -250,7 +258,9 @@ export default function App() {
         {shown.map((m) => (
           <li
             key={m.id}
-            className="rounded-xl border border-slate-200 bg-white p-4"
+            className={`rounded-xl border bg-white p-4 shadow-sm ${
+              m.taken ? 'border-green-600' : 'border-slate-200'
+            }`}
           >
             <div className="flex flex-wrap items-center gap-3">
               <input
@@ -258,7 +268,7 @@ export default function App() {
                 aria-label={`Taken: ${m.name}`}
                 checked={m.taken}
                 onChange={() => toggleTaken(m.id)}
-                className="h-5 w-5 accent-blue-700"
+                className="h-5 w-5 accent-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               />
               <span
                 className={`flex-1 ${m.taken ? 'text-slate-500 line-through' : ''}`}
@@ -285,7 +295,17 @@ export default function App() {
             </div>
 
             {editingId === m.id && (
-              <div className="mt-3 grid gap-3 sm:grid-cols-3 sm:items-end">
+              // A form, so Enter saves; Escape closes without saving.
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSave(m.id);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') cancelEdit();
+                }}
+                className="mt-3 grid gap-3 border-t border-slate-200 pt-3 sm:grid-cols-4 sm:items-end"
+              >
                 <div>
                   <label htmlFor={`new-dose-${m.id}`} className="font-medium">
                     New dose
@@ -295,6 +315,8 @@ export default function App() {
                     value={newDose}
                     onChange={(e) => setNewDose(e.target.value)}
                     className={inputClass}
+                    // Move keyboard focus into the editor when it opens.
+                    autoFocus
                   />
                 </div>
                 <div>
@@ -309,22 +331,21 @@ export default function App() {
                     className={inputClass}
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleSave(m.id)}
-                  className={primary}
-                >
+                <button type="submit" className={primary}>
                   Save
+                </button>
+                <button type="button" onClick={cancelEdit} className={secondary}>
+                  Cancel
                 </button>
                 {editError && (
                   <p
                     role="alert"
-                    className="font-medium text-red-700 sm:col-span-3"
+                    className="font-medium text-red-700 sm:col-span-4"
                   >
                     {editError}
                   </p>
                 )}
-              </div>
+              </form>
             )}
           </li>
         ))}

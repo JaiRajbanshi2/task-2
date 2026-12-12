@@ -34,6 +34,26 @@ test('editing a medicine into a duplicate shows the message and saves nothing', 
   expect(screen.getByLabelText('New time')).toBeInTheDocument();
 });
 
+test('Undo can be pressed several times, newest delete first', async () => {
+  const u = userEvent.setup();
+  render(<App />);
+
+  await u.click(screen.getByRole('button', { name: 'Delete Eye drops' }));
+  await u.click(screen.getByRole('button', { name: 'Delete Vitamin D' }));
+  expect(screen.getByText('Deleted Vitamin D')).toBeInTheDocument();
+  expect(items()).toHaveLength(2);
+
+  await u.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(items().some((t) => t?.includes('Vitamin D'))).toBe(true);
+  // The message now names the next one Undo would bring back.
+  expect(screen.getByText('Deleted Eye drops')).toBeInTheDocument();
+
+  await u.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(items()).toHaveLength(4);
+  expect(items()[1]).toContain('Eye drops');
+  expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+});
+
 test('editing to a free time still works', async () => {
   const u = userEvent.setup();
   render(<App />);

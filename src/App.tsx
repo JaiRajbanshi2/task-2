@@ -48,6 +48,7 @@ export default function App() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [newDose, setNewDose] = useState('');
   const [newTime, setNewTime] = useState('');
+  const [editError, setEditError] = useState('');
 
   useEffect(() => {
     try {
@@ -119,15 +120,29 @@ export default function App() {
     setEditingId(medicine.id);
     setNewDose(medicine.dose);
     setNewTime(medicine.time);
+    setEditError('');
   }
 
   function handleSave(id: number) {
+    const editing = medicines.find((m) => m.id === id);
+    if (!editing) return;
+    const time = newTime || editing.time;
+    // Same check as adding: another medicine with this name at this time.
+    const duplicate = medicines.some(
+      (m) =>
+        m.id !== id &&
+        m.name.trim().toLowerCase() === editing.name.trim().toLowerCase() &&
+        m.time === time,
+    );
+    if (duplicate) {
+      setEditError('This medicine is already in the list at that time');
+      return;
+    }
     setMedicines((prev) =>
-      prev.map((m) =>
-        m.id === id ? { ...m, dose: newDose, time: newTime || m.time } : m,
-      ),
+      prev.map((m) => (m.id === id ? { ...m, dose: newDose, time } : m)),
     );
     setEditingId(null);
+    setEditError('');
   }
 
   const filters: { key: Filter; label: string }[] = [
@@ -298,6 +313,14 @@ export default function App() {
                 >
                   Save
                 </button>
+                {editError && (
+                  <p
+                    role="alert"
+                    className="font-medium text-red-700 sm:col-span-3"
+                  >
+                    {editError}
+                  </p>
+                )}
               </div>
             )}
           </li>
